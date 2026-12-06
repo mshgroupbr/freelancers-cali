@@ -970,7 +970,23 @@ function initData(){
     renderFechamento();
     renderHistorico();
     renderHome();
-  });
+  }, function(err){ faBanner('Erro ao ler os lançamentos do banco: '+(err&&err.message||err)); });
+  faWatch();
+}
+function faBanner(msg){
+  var el=document.getElementById('fa-banner');
+  if(!msg){ if(el) el.remove(); return; }
+  if(!el){ el=document.createElement('div'); el.id='fa-banner'; el.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b91c1c;color:#fff;padding:10px 14px;font:600 13px system-ui,sans-serif;text-align:center'; document.body.appendChild(el); }
+  el.textContent='⚠ '+msg+' · Recarregue a página (Ctrl+F5).';
+}
+function faWatch(){
+  var conectado=false;
+  try{ db.ref('.info/connected').on('value',function(s){ conectado=!!s.val(); if(conectado && typeof turnosData!=='undefined' && Object.keys(turnosData||{}).length) faBanner(''); }); }catch(e){}
+  setTimeout(function(){
+    var n=Object.keys(typeof turnosData!=='undefined'?turnosData||{}:{}).length;
+    if(!conectado) faBanner('Sem conexão com o banco de dados (rede ou bloqueio)');
+    else if(!n) faBanner('Conectado, mas nenhum lançamento foi recebido');
+  },10000);
 }
 
 // ---- HELPERS DE CÁLCULO ----

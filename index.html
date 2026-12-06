@@ -345,6 +345,7 @@ if('serviceWorker' in navigator){
         <option value="bonus">🎁 Bônus</option>
         <option value="taxa">💰 Taxa de serviço</option>
         <option value="extra">⏱️ Horas extras</option>
+        <option value="feriado">🎉 Feriado</option>
         <option value="atrasado">⏰ Valor atrasado (esquecido em semana passada)</option>
       </select>
       <label class="fl">Valor (R$)</label>
@@ -2321,12 +2322,12 @@ function gerarRelatorioPdf(){
 
 // ---- AJUSTES (BÔNUS / VALOR ATRASADO) ----
 function ajTxt(t){
-  const rot = ({atrasado:'⏰ Valor atrasado', taxa:'💰 Taxa de serviço', extra:'⏱️ Horas extras'})[t.ajusteTipo] || '🎁 Bônus';
+  const rot = ({atrasado:'⏰ Valor atrasado', taxa:'💰 Taxa de serviço', extra:'⏱️ Horas extras', feriado:'🎉 Feriado'})[t.ajusteTipo] || '🎁 Bônus';
   return rot + (t.observacao ? ' · '+t.observacao : '');
 }
 function ajAtualizarTipo(){
   const tp = document.getElementById('aj-tipo').value;
-  document.getElementById('aj-data-lbl').textContent = tp==='atrasado' ? 'Data em que o freelancer trabalhou (define a semana)' : (tp==='extra' ? 'Data das horas extras (define a semana)' : (tp==='taxa' ? 'Data da taxa de serviço (define a semana)' : 'Data de referência (define a semana do pagamento)'));
+  document.getElementById('aj-data-lbl').textContent = tp==='atrasado' ? 'Data em que o freelancer trabalhou (define a semana)' : (tp==='feriado' ? 'Data do feriado (define a semana)' : tp==='extra' ? 'Data das horas extras (define a semana)' : (tp==='taxa' ? 'Data da taxa de serviço (define a semana)' : 'Data de referência (define a semana do pagamento)'));
   const d = document.getElementById('aj-data');
   if(tp!=='atrasado' && !d.value) d.value = isoDate(new Date());
   ajAtualizarSemana();

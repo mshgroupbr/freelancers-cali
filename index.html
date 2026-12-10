@@ -1383,8 +1383,8 @@ function excluirLancFech(id){
   if(tn.tipo==='adiantamento' && tn.origem==='plano'){
     const sem = isoDate(getMonday(new Date(tn.data+'T00:00:00')));
     const pl = (planoData[sem]||{})[tn.freelancerId];
-    if(pl && pl.turnoId===id) PLANO_REF.child(sem).child(tn.freelancerId).update({pago:null, turnoId:null, pagoEm:null});
-    if(tn.planoKey) PLEX_REF.child(sem).child(tn.freelancerId).child(tn.planoKey).update({pago:null, turnoId:null, pagoEm:null});
+    if(pl && pl.turnoId===id) PLANO_REF.child(sem).child(tn.freelancerId).update({pago:null, turnoId:null, pagoEm:null, pagoData:null});
+    if(tn.planoKey) PLEX_REF.child(sem).child(tn.freelancerId).child(tn.planoKey).update({pago:null, turnoId:null, pagoEm:null, pagoData:null});
   }
   TN_REF.child(id).remove();
   toast('🗑️ Lançamento excluído');
@@ -1673,8 +1673,9 @@ function relatorioAdiantamentos(){
 function fmtDataHoraBR(ms){
   return new Date(ms).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 }
+function fmtPgTs(ts,iso){ return (iso && iso!==isoDate(new Date(ts))) ? isoParaBR(iso) : fmtDataHoraBR(ts); }
 function advTxt(t){
-  return '⚠️ Adiantamento'+((t.origem==='plano'&&t.criadoEm)?((t.formaPgto==='dinheiro'?' · Dinheiro pago em ':' · Pix transferido em ')+fmtDataHoraBR(t.criadoEm)):(t.formaPgto==='dinheiro'?' · Dinheiro':(t.formaPgto==='pix'?' · Pix':'')));
+  return '⚠️ Adiantamento'+((t.origem==='plano'&&t.criadoEm)?((t.formaPgto==='dinheiro'?' · Dinheiro pago em ':' · Pix transferido em ')+fmtPgTs(t.criadoEm,t.pagoData)):(t.formaPgto==='dinheiro'?' · Dinheiro':(t.formaPgto==='pix'?' · Pix':'')));
 }
 function dataExibTurno(t){
   return (t.origem==='plano'&&t.criadoEm) ? new Date(t.criadoEm).toLocaleDateString('pt-BR') : isoParaBR(t.data);
@@ -1741,7 +1742,7 @@ function blocoPixPlano0(fid, f, subtotal){
   const data = plano.data || '';
   const saldo = plano.valor ? (pago ? subtotal : (subtotal - plano.valor)) : null;
   const resumo = plano.valor
-    ? (pago ? '<div style="font-size:12px;margin-top:6px;color:#1d9e75;font-weight:600">✔ Transferido '+brl(plano.valor)+(plano.pagoEm?(' em '+fmtDataHoraBR(plano.pagoEm)):'')+' · lançado na folha · saldo a pagar '+brl(saldo)+'</div>' : '<div style="font-size:12px;margin-top:6px;color:#1F3864">Sugestão: pagar '+brl(plano.valor)+(plano.data?(' até '+isoParaBR(plano.data)):'')+' · saldo restante '+brl(saldo)+'</div>')
+    ? (pago ? '<div style="font-size:12px;margin-top:6px;color:#1d9e75;font-weight:600">✔ Transferido '+brl(plano.valor)+(plano.pagoEm?(' em '+fmtPgTs(plano.pagoEm,plano.pagoData)):'')+' · lançado na folha · saldo a pagar '+brl(saldo)+'</div>' : '<div style="font-size:12px;margin-top:6px;color:#1F3864">Sugestão: pagar '+brl(plano.valor)+(plano.data?(' até '+isoParaBR(plano.data)):'')+' · saldo restante '+brl(saldo)+'</div>')
     : '';
   return pixHtml +
     '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--bdr2)">'+
@@ -1767,9 +1768,13 @@ function perguntarFormaPgto(valor, nome, cb){
   p.appendChild(document.createTextNode(' para ')); const b2=document.createElement('b'); b2.textContent=nome; p.appendChild(b2);
   p.appendChild(document.createTextNode('. Isso lança o adiantamento na folha da semana.'));
   box.appendChild(h); box.appendChild(p);
+  const dl=document.createElement('label'); dl.style.cssText='display:block;font-size:13px;font-weight:600;margin-bottom:4px'; dl.textContent='Data em que o adiantamento foi realizado';
+  const di=document.createElement('input'); di.type='date'; di.id='ov-forma-data'; di.value=isoDate(new Date()); di.max=isoDate(new Date()); di.style.cssText='width:100%;padding:10px;font-size:15px;border:1px solid #ccc;border-radius:8px;margin-bottom:4px;box-sizing:border-box';
+  const dh=document.createElement('div'); dh.style.cssText='font-size:11.5px;color:#777;margin-bottom:14px'; dh.textContent='Já vem hoje (dia do cadastro). Altere se foi pago em outra data.';
+  box.appendChild(dl); box.appendChild(di); box.appendChild(dh);
   const mk=function(txt,cls,fn){ const b=document.createElement('button'); b.className=cls; b.style.cssText='width:100%;margin-bottom:8px'; b.innerHTML=txt; b.onclick=function(){ ov.remove(); fn(); }; return b; };
-  box.appendChild(mk('<i class="ti ti-brand-pix"></i> Pix','btn-or',function(){ cb('pix'); }));
-  box.appendChild(mk('<i class="ti ti-cash"></i> Dinheiro','btn-or',function(){ cb('dinheiro'); }));
+  box.appendChild(mk('<i class="ti ti-brand-pix"></i> Pix','btn-or',function(){ cb('pix', di.value||isoDate(new Date())); }));
+  box.appendChild(mk('<i class="ti ti-cash"></i> Dinheiro','btn-or',function(){ cb('dinheiro', di.value||isoDate(new Date())); }));
   const c=document.createElement('button'); c.textContent='Cancelar'; c.style.cssText='width:100%;background:none;border:none;color:#777;padding:8px;font-size:14px;cursor:pointer'; c.onclick=function(){ ov.remove(); };
   box.appendChild(c); ov.appendChild(box);
   ov.addEventListener('click',function(e){ if(e.target===ov) ov.remove(); });
@@ -1783,20 +1788,21 @@ function confirmarPagamentoPlano(fid){
   if(plano && plano.pago && plano.turnoId){
     if(!confirm('Desfazer a confirmação? O adiantamento de '+brl(plano.valor)+' será removido da folha de '+f.nome+'.')) return;
     TN_REF.child(plano.turnoId).remove();
-    ref.update({pago:null, turnoId:null, pagoEm:null});
+    ref.update({pago:null, turnoId:null, pagoEm:null, pagoData:null});
     toast('↩️ Adiantamento removido da folha');
     return;
   }
   if(!plano || !(plano.valor>0)){ toast('⚠️ Salve o valor do plano primeiro'); return; }
   const iv = parseFloat(document.getElementById('plano-v-'+fid).value);
   if(iv !== plano.valor){ toast('⚠️ Valor alterado — clique em Salvar antes de confirmar'); return; }
-  perguntarFormaPgto(plano.valor, f.nome, function(forma){
+  perguntarFormaPgto(plano.valor, f.nome, function(forma, dpg){
+  dpg = dpg || isoDate(new Date());
   const weekEnd = new Date(currentWeekStart); weekEnd.setDate(weekEnd.getDate()+6);
   const ini = isoDate(currentWeekStart), fim = isoDate(weekEnd);
   const dataLanc = (plano.data && plano.data>=ini && plano.data<=fim) ? plano.data : fim;
   const hoje = new Date().toLocaleDateString('pt-BR');
-  const novo = TN_REF.push({freelancerId:fid, data:dataLanc, unidade:getUnidadeAtual(), observacao:(forma==='dinheiro'?'Adiantamento em dinheiro (plano de pagamento) · pago em ':'Adiantamento via Pix (plano de pagamento) · transferido em ')+fmtDataHoraBR(Date.now()), formaPgto:forma, criadoEm:Date.now(), tipo:'adiantamento', valorFixoDia:-plano.valor, entrada:null, saida:null, valorHora:null, intervaloInicio:null, intervaloFim:null, intervaloDesconta:null, origem:'plano'});
-  ref.update({pago:true, turnoId:novo.key, pagoEm:Date.now()});
+  const novo = TN_REF.push({freelancerId:fid, data:dataLanc, unidade:getUnidadeAtual(), observacao:(forma==='dinheiro'?'Adiantamento em dinheiro (plano de pagamento) · pago em ':'Adiantamento via Pix (plano de pagamento) · transferido em ')+fmtPgTs(Date.now(),dpg), formaPgto:forma, pagoData:dpg, criadoEm:Date.now(), tipo:'adiantamento', valorFixoDia:-plano.valor, entrada:null, saida:null, valorHora:null, intervaloInicio:null, intervaloFim:null, intervaloDesconta:null, origem:'plano'});
+  ref.update({pago:true, turnoId:novo.key, pagoEm:Date.now(), pagoData:dpg});
   toast('✅ Adiantamento lançado na folha');
   });
 }
@@ -1815,7 +1821,7 @@ function salvarPlano(fid){
 // ---- ADIANTAMENTOS ADICIONAIS (vários por colaborador na semana) ----
 function planosExtraDe(fid){
   const o = (planoExData[isoDate(currentWeekStart)]||{})[fid]||{};
-  return Object.keys(o).map(function(k){ const e=o[k]||{}; return {k:k, valor:Number(e.valor)||0, data:e.data||'', pago:!!(e.pago && e.turnoId && turnosData[e.turnoId]), pagoEm:e.pagoEm||null, turnoId:e.turnoId||null}; }).filter(function(e){ return e.valor>0; });
+  return Object.keys(o).map(function(k){ const e=o[k]||{}; return {k:k, valor:Number(e.valor)||0, data:e.data||'', pago:!!(e.pago && e.turnoId && turnosData[e.turnoId]), pagoEm:e.pagoEm||null, pagoData:e.pagoData||null, turnoId:e.turnoId||null}; }).filter(function(e){ return e.valor>0; });
 }
 function planosFlat(){
   const out = [];
@@ -1842,7 +1848,7 @@ function blocoPlanoExtras(fid){
       '<button class="btn-sm" onclick="salvarPlanoEx(\''+fid+'\',\''+k+'\')">Salvar</button>'+
       '<button class="btn-sm" title="'+(pago?'Transferência confirmada (toque para desfazer)':'Confirmar que o financeiro transferiu')+'" style="font-weight:700;'+(pago?'background:#1d9e75;color:#fff;border-color:#1d9e75':'')+'" onclick="confirmarPlanoEx(\''+fid+'\',\''+k+'\')">✓</button>'+
       '<button class="btn-sm" title="Remover" onclick="removerPlanoEx(\''+fid+'\',\''+k+'\')">🗑️</button>'+
-      '</div>'+(e.valor>0?(pago?'<div style="font-size:12px;margin-top:6px;color:#1d9e75;font-weight:600">✔ Transferido '+brl(e.valor)+(e.pagoEm?(' em '+fmtDataHoraBR(e.pagoEm)):'')+' · lançado na folha</div>':'<div style="font-size:12px;margin-top:6px;color:#1F3864">Sugestão: pagar '+brl(e.valor)+(e.data?(' até '+isoParaBR(e.data)):'')+'</div>'):'')+'</div>';
+      '</div>'+(e.valor>0?(pago?'<div style="font-size:12px;margin-top:6px;color:#1d9e75;font-weight:600">✔ Transferido '+brl(e.valor)+(e.pagoEm?(' em '+fmtPgTs(e.pagoEm,e.pagoData)):'')+' · lançado na folha</div>':'<div style="font-size:12px;margin-top:6px;color:#1F3864">Sugestão: pagar '+brl(e.valor)+(e.data?(' até '+isoParaBR(e.data)):'')+'</div>'):'')+'</div>';
   });
   h += '<div style="margin-top:8px"><button class="btn-sm" style="width:100%" onclick="addPlanoEx(\''+fid+'\')">➕ Outro adiantamento</button></div>';
   return h;
@@ -1871,18 +1877,19 @@ function confirmarPlanoEx(fid,k){
   const cur = _plexCur(fid,k); const ref = PLEX_REF.child(isoDate(currentWeekStart)).child(fid).child(k);
   if(cur && cur.pago && cur.turnoId){
     if(!confirm('Desfazer a confirmação? O adiantamento de '+brl(cur.valor)+' será removido da folha de '+f.nome+'.')) return;
-    TN_REF.child(cur.turnoId).remove(); ref.update({pago:null, turnoId:null, pagoEm:null});
+    TN_REF.child(cur.turnoId).remove(); ref.update({pago:null, turnoId:null, pagoEm:null, pagoData:null});
     toast('↩️ Adiantamento removido da folha'); return;
   }
   if(!cur || !(cur.valor>0)){ toast('⚠️ Salve o valor primeiro'); return; }
   const iv = parseFloat(document.getElementById('plx-v-'+k).value);
   if(iv !== cur.valor){ toast('⚠️ Valor alterado — clique em Salvar antes de confirmar'); return; }
-  perguntarFormaPgto(cur.valor, f.nome, function(forma){
+  perguntarFormaPgto(cur.valor, f.nome, function(forma, dpg){
+  dpg = dpg || isoDate(new Date());
   const weekEnd = new Date(currentWeekStart); weekEnd.setDate(weekEnd.getDate()+6);
   const ini = isoDate(currentWeekStart), fim = isoDate(weekEnd);
   const dataLanc = (cur.data && cur.data>=ini && cur.data<=fim) ? cur.data : fim;
-  const novo = TN_REF.push({freelancerId:fid, data:dataLanc, unidade:getUnidadeAtual(), observacao:(forma==='dinheiro'?'Adiantamento em dinheiro (plano de pagamento) · pago em ':'Adiantamento via Pix (plano de pagamento) · transferido em ')+fmtDataHoraBR(Date.now()), formaPgto:forma, criadoEm:Date.now(), tipo:'adiantamento', valorFixoDia:-cur.valor, entrada:null, saida:null, valorHora:null, intervaloInicio:null, intervaloFim:null, intervaloDesconta:null, origem:'plano', planoKey:k});
-  ref.update({pago:true, turnoId:novo.key, pagoEm:Date.now()});
+  const novo = TN_REF.push({freelancerId:fid, data:dataLanc, unidade:getUnidadeAtual(), observacao:(forma==='dinheiro'?'Adiantamento em dinheiro (plano de pagamento) · pago em ':'Adiantamento via Pix (plano de pagamento) · transferido em ')+fmtPgTs(Date.now(),dpg), formaPgto:forma, pagoData:dpg, criadoEm:Date.now(), tipo:'adiantamento', valorFixoDia:-cur.valor, entrada:null, saida:null, valorHora:null, intervaloInicio:null, intervaloFim:null, intervaloDesconta:null, origem:'plano', planoKey:k});
+  ref.update({pago:true, turnoId:novo.key, pagoEm:Date.now(), pagoData:dpg});
   toast('✅ Adiantamento lançado na folha');
   });
 }

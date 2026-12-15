@@ -280,6 +280,7 @@ if('serviceWorker' in navigator){
     <button class="btn-excel-home gerente-only" onclick="goTo('s-historico');renderHistoricoSelect();renderHistorico()"><i class="ti ti-history"></i> Histórico por freelancer</button>
     <button class="btn-excel-home lider-only" style="display:none" onclick="goTo('s-aberto');renderEmAberto()"><i class="ti ti-wallet"></i> Pagamentos em aberto da equipe</button>
     <button class="btn-excel-home lider-only" style="display:none" onclick="goTo('s-equipe');renderEquipe()"><i class="ti ti-calendar-stats"></i> Histórico da equipe (resumo semanal)</button>
+    <button class="btn-excel-home" onclick="ctAbrir()"><i class="ti ti-file-text"></i> Contratos e formas de pagamento</button>
     <button class="btn-excel-home gerente-only" onclick="goTo('s-acessos');renderAcessos()"><i class="ti ti-shield-lock"></i> Gestão de acessos</button>
     <button class="btn-excel-home gerente-only" onclick="goTo('s-setor');renderAnaliseSetor()"><i class="ti ti-chart-bar"></i> Análise por Setor</button>
     <button class="btn-excel-home gerente-only" onclick="goTo('s-relatorio');renderRelatorio()"><i class="ti ti-file-analytics"></i> Relatório de gastos</button>
@@ -484,6 +485,47 @@ if('serviceWorker' in navigator){
   <div class="pad">
     <div id="fl-list" style="display:flex;flex-direction:column;gap:8px"></div>
     <button class="btn-add" onclick="novoFreelancer()"><i class="ti ti-plus"></i> Novo freelancer</button>
+  </div>
+</div>
+
+<!-- CONTRATOS -->
+<div class="screen" id="s-contratos">
+  <div class="hdr">
+    <button class="hbk" onclick="goTo('s-home')"><i class="ti ti-arrow-left"></i></button>
+    <div class="htxt"><h1>Contratos</h1><p id="ct-sub">Funções e formas de pagamento</p></div>
+  </div>
+  <div class="pad" id="ct-body" style="display:none">
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <button class="btn-excel-home" id="ct-tab-f" onclick="ctAba('f')" style="margin:0;flex:1"><i class="ti ti-briefcase"></i> Funções</button>
+      <button class="btn-excel-home" id="ct-tab-c" onclick="ctAba('c')" style="margin:0;flex:1"><i class="ti ti-user-check"></i> Colaboradores</button>
+    </div>
+    <div id="ct-f">
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:8px" id="ct-f-tit">Nova função</div>
+        <label class="fl">Nome da função</label><input id="ct-f-nome" type="text" placeholder="Ex.: Cozinheiro, Auxiliar de cozinha" style="margin-bottom:10px">
+        <label class="fl">Setor</label><select id="ct-f-setor" style="margin-bottom:10px"><option value="Cozinha">Cozinha</option><option value="Bar">Bar</option><option value="Salão">Salão</option></select>
+        <label class="fl">Turno</label><select id="ct-f-turno" style="margin-bottom:10px"><option value="Dia">Dia</option><option value="Noite">Noite</option><option value="Dia e noite">Dia e noite</option></select>
+        <label class="fl">Quantas dobras por semana</label><input id="ct-f-dobras" type="number" min="0" step="1" placeholder="0" style="margin-bottom:10px">
+        <label class="fl">Valor da dobra (R$)</label><input id="ct-f-vdobra" type="number" min="0" step="0.01" placeholder="0,00" style="margin-bottom:10px">
+        <label class="fl">Valor do salário fixo (R$)</label><input id="ct-f-sal" type="number" min="0" step="0.01" placeholder="0,00" style="margin-bottom:10px">
+        <label class="fl">Valor da comissão (R$)</label><input id="ct-f-com" type="number" min="0" step="0.01" placeholder="0,00" style="margin-bottom:10px">
+        <label class="fl">Valor do prêmio (R$)</label><input id="ct-f-pre" type="number" min="0" step="0.01" placeholder="0,00" style="margin-bottom:12px">
+        <button class="btn-or" onclick="ctSalvarFuncao()"><i class="ti ti-device-floppy"></i> Salvar função</button>
+        <button class="btn-excel-home" id="ct-f-canc" onclick="ctLimparF()" style="display:none;margin-top:8px"><i class="ti ti-x"></i> Cancelar edição</button>
+      </div>
+      <div id="ct-f-list" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
+    </div>
+    <div id="ct-c" style="display:none">
+      <div class="card">
+        <div style="font-weight:700;margin-bottom:8px" id="ct-c-tit">Novo contrato de colaborador</div>
+        <label class="fl">Colaborador</label><select id="ct-c-fl" style="margin-bottom:10px"></select>
+        <label class="fl">Turno</label><select id="ct-c-turno" style="margin-bottom:10px"><option value="Dia">Dia</option><option value="Noite">Noite</option><option value="Dia e noite">Dia e noite</option></select>
+        <label class="fl">Função</label><select id="ct-c-func" style="margin-bottom:12px"></select>
+        <button class="btn-or" onclick="ctSalvarColab()"><i class="ti ti-device-floppy"></i> Salvar contrato</button>
+        <button class="btn-excel-home" id="ct-c-canc" onclick="ctLimparC()" style="display:none;margin-top:8px"><i class="ti ti-x"></i> Cancelar edição</button>
+      </div>
+      <div id="ct-c-list" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
+    </div>
   </div>
 </div>
 
@@ -747,6 +789,7 @@ if('serviceWorker' in navigator){
   <button class="side-it lider-only" style="display:none" data-s="s-aberto" onclick="goTo('s-aberto');renderEmAberto()"><i class="ti ti-wallet"></i> Em aberto da equipe</button>
   <button class="side-it gerente-only" data-s="s-ajuste" onclick="goTo('s-ajuste');renderAjuste()"><i class="ti ti-gift"></i> Lançar ajuste</button>
   <button class="side-it" data-s="s-historico" onclick="goTo('s-historico');renderHistoricoSelect();renderHistorico()"><i class="ti ti-history"></i> Histórico</button>
+  <button class="side-it" data-s="s-contratos" onclick="ctAbrir()"><i class="ti ti-file-text"></i> Contratos</button>
   <button class="side-it gerente-only" data-s="s-acessos" onclick="goTo('s-acessos');renderAcessos()"><i class="ti ti-shield-lock"></i> Gestão de acessos</button>
   <button class="side-it gerente-only" data-s="s-setor" onclick="goTo('s-setor');renderAnaliseSetor()"><i class="ti ti-chart-bar"></i> Análise por Setor</button>
   <button class="side-it gerente-only" data-s="s-relatorio" onclick="goTo('s-relatorio');renderRelatorio()"><i class="ti ti-file-analytics"></i> Relatório de gastos</button>
@@ -1673,6 +1716,163 @@ function relatorioAdiantamentos(){
 function fmtDataHoraBR(ms){
   return new Date(ms).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 }
+// ---- CONTRATOS (funções + colaboradores) ----
+var ctFunc = {}, ctColab = {}, ctRef = null, ctRefKey = null, ctEditF = null, ctEditC = null, ctAbaAtual = 'f';
+function ctUnKey(){ return getUnidadeAtual()==='Texas Country Bar' ? 'texas' : 'cali'; }
+function ctLiberado(){ try{ return sessionStorage.getItem('ctOk_'+ctUnKey())==='1'; }catch(e){ return false; } }
+function ctAbrir(){
+  goTo('s-contratos');
+  document.getElementById('ct-sub').textContent = 'Funções e formas de pagamento · '+getUnidadeAtual();
+  if(ctLiberado()){ ctIniciar(); return; }
+  document.getElementById('ct-body').style.display = 'none';
+  ctPedirSenha();
+}
+function ctPedirSenha(){
+  const old = document.getElementById('ov-ct-senha'); if(old) old.remove();
+  const ov = document.createElement('div'); ov.id = 'ov-ct-senha';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
+  const box = document.createElement('div');
+  box.style.cssText = 'background:#fff;color:#222;border-radius:14px;padding:20px;max-width:340px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)';
+  box.innerHTML = '<div style="font-weight:700;font-size:17px;margin-bottom:6px">Área de contratos</div><div style="font-size:13.5px;color:#555;margin-bottom:12px">Digite a senha da unidade <b>'+relEsc(getUnidadeAtual())+'</b>.</div>';
+  const inp = document.createElement('input'); inp.type = 'password'; inp.placeholder = 'Senha'; inp.autocomplete = 'off'; inp.style.cssText = 'width:100%;padding:12px;font-size:16px;border:1px solid #ccc;border-radius:8px;margin-bottom:12px;box-sizing:border-box';
+  const ok = document.createElement('button'); ok.className = 'btn-or'; ok.style.cssText = 'width:100%;margin-bottom:8px'; ok.textContent = 'Entrar';
+  const cn = document.createElement('button'); cn.textContent = 'Cancelar'; cn.style.cssText = 'width:100%;background:none;border:none;color:#777;padding:8px;font-size:14px;cursor:pointer';
+  const go = function(){
+    const esperado = getUnidadeAtual()==='Texas Country Bar' ? 'TEXAS' : 'CALI';
+    if((inp.value||'').trim().toUpperCase() === esperado){ try{ sessionStorage.setItem('ctOk_'+ctUnKey(),'1'); }catch(e){} ov.remove(); ctIniciar(); }
+    else { toast('⚠️ Senha incorreta'); inp.value = ''; inp.focus(); }
+  };
+  ok.onclick = go; inp.onkeydown = function(e){ if(e.key==='Enter') go(); };
+  cn.onclick = function(){ ov.remove(); goTo('s-home'); };
+  box.appendChild(inp); box.appendChild(ok); box.appendChild(cn); ov.appendChild(box); document.body.appendChild(ov);
+  setTimeout(function(){ inp.focus(); }, 50);
+}
+function ctIniciar(){
+  document.getElementById('ct-body').style.display = '';
+  const setor = document.getElementById('ct-f-setor');
+  if(currentRole==='lider' && liderInfo){ setor.value = liderInfo.setor; setor.disabled = true; } else { setor.disabled = false; }
+  const key = ctUnKey();
+  if(ctRef && ctRefKey!==key){ ctRef.off(); ctRef = null; }
+  if(!ctRef){
+    ctRefKey = key; ctRef = db.ref('contratos_freelancers/'+key);
+    ctRef.on('value', function(s){ const v = s.val()||{}; ctFunc = v.funcoes||{}; ctColab = v.colabs||{}; ctRender(); });
+  }
+  ctAba(ctAbaAtual);
+}
+function ctAba(a){
+  ctAbaAtual = a;
+  document.getElementById('ct-f').style.display = a==='f' ? '' : 'none';
+  document.getElementById('ct-c').style.display = a==='c' ? '' : 'none';
+  document.getElementById('ct-tab-f').style.opacity = a==='f' ? '1' : '.55';
+  document.getElementById('ct-tab-c').style.opacity = a==='c' ? '1' : '.55';
+  ctRender();
+}
+function ctFuncVisiveis(){
+  return Object.keys(ctFunc).map(function(id){ return Object.assign({id:id}, ctFunc[id]); })
+    .filter(function(f){ return !(currentRole==='lider' && liderInfo) || f.setor===liderInfo.setor; })
+    .sort(function(a,b){ return (a.nome||'').localeCompare(b.nome||''); });
+}
+function ctNum(id){ const v = parseFloat(document.getElementById(id).value); return isNaN(v) || v<0 ? 0 : Math.round(v*100)/100; }
+function ctSalvarFuncao(){
+  const nome = document.getElementById('ct-f-nome').value.trim();
+  if(!nome){ toast('⚠️ Informe o nome da função'); return; }
+  let setor = document.getElementById('ct-f-setor').value;
+  if(currentRole==='lider' && liderInfo) setor = liderInfo.setor;
+  const id = ctEditF || db.ref('contratos_freelancers/'+ctUnKey()+'/funcoes').push().key;
+  const anterior = ctFunc[id] || {};
+  db.ref('contratos_freelancers/'+ctUnKey()+'/funcoes/'+id).set({
+    nome:nome, setor:setor, turno:document.getElementById('ct-f-turno').value,
+    dobrasSemana:Math.round(ctNum('ct-f-dobras')), valorDobra:ctNum('ct-f-vdobra'), salarioFixo:ctNum('ct-f-sal'),
+    comissao:ctNum('ct-f-com'), premio:ctNum('ct-f-pre'), criadoEm:anterior.criadoEm||Date.now(), atualizadoEm:Date.now()
+  });
+  toast('✅ Função salva'); ctLimparF();
+}
+function ctLimparF(){
+  ctEditF = null;
+  ['ct-f-nome','ct-f-dobras','ct-f-vdobra','ct-f-sal','ct-f-com','ct-f-pre'].forEach(function(i){ document.getElementById(i).value = ''; });
+  document.getElementById('ct-f-turno').value = 'Dia';
+  document.getElementById('ct-f-tit').textContent = 'Nova função';
+  document.getElementById('ct-f-canc').style.display = 'none';
+}
+function ctEditarF(id){
+  const f = ctFunc[id]; if(!f) return; ctEditF = id;
+  document.getElementById('ct-f-nome').value = f.nome||'';
+  const st = document.getElementById('ct-f-setor'); if(!(currentRole==='lider' && liderInfo)) st.value = f.setor||'Cozinha';
+  document.getElementById('ct-f-turno').value = f.turno||'Dia';
+  document.getElementById('ct-f-dobras').value = f.dobrasSemana||'';
+  document.getElementById('ct-f-vdobra').value = f.valorDobra||'';
+  document.getElementById('ct-f-sal').value = f.salarioFixo||'';
+  document.getElementById('ct-f-com').value = f.comissao||'';
+  document.getElementById('ct-f-pre').value = f.premio||'';
+  document.getElementById('ct-f-tit').textContent = 'Editando: '+(f.nome||'');
+  document.getElementById('ct-f-canc').style.display = '';
+  window.scrollTo(0,0);
+}
+function ctExcluirF(id){
+  const f = ctFunc[id]; if(!f) return;
+  const uso = Object.keys(ctColab).filter(function(k){ return ctColab[k] && ctColab[k].funcaoId===id; }).length;
+  if(uso){ toast('⚠️ Há '+uso+' colaborador(es) nesta função. Troque a função deles antes.'); return; }
+  if(!confirm('Excluir a função "'+f.nome+'"?')) return;
+  db.ref('contratos_freelancers/'+ctUnKey()+'/funcoes/'+id).remove(); toast('Função excluída');
+}
+function ctSalvarColab(){
+  const fid = document.getElementById('ct-c-fl').value, funcId = document.getElementById('ct-c-func').value;
+  if(!fid){ toast('⚠️ Escolha o colaborador'); return; }
+  if(!funcId || !ctFunc[funcId]){ toast('⚠️ Escolha a função (cadastre em Funções)'); return; }
+  const fl = freelancersData[fid] || {};
+  db.ref('contratos_freelancers/'+ctUnKey()+'/colabs/'+fid).set({
+    freelancerId:fid, nome:fl.nome||'', turno:document.getElementById('ct-c-turno').value,
+    funcaoId:funcId, funcaoNome:ctFunc[funcId].nome||'', setor:fl.setor||ctFunc[funcId].setor||'', atualizadoEm:Date.now()
+  });
+  toast('✅ Contrato salvo'); ctLimparC();
+}
+function ctLimparC(){
+  ctEditC = null;
+  document.getElementById('ct-c-fl').value = '';
+  document.getElementById('ct-c-func').value = '';
+  document.getElementById('ct-c-turno').value = 'Dia';
+  document.getElementById('ct-c-tit').textContent = 'Novo contrato de colaborador';
+  document.getElementById('ct-c-canc').style.display = 'none';
+}
+function ctEditarC(fid){
+  const c = ctColab[fid]; if(!c) return; ctEditC = fid;
+  document.getElementById('ct-c-fl').value = fid;
+  document.getElementById('ct-c-turno').value = c.turno||'Dia';
+  document.getElementById('ct-c-func').value = c.funcaoId||'';
+  document.getElementById('ct-c-tit').textContent = 'Editando: '+(c.nome||'');
+  document.getElementById('ct-c-canc').style.display = '';
+  window.scrollTo(0,0);
+}
+function ctExcluirC(fid){
+  const c = ctColab[fid]; if(!c) return;
+  if(!confirm('Excluir o contrato de "'+(c.nome||'')+'"?')) return;
+  db.ref('contratos_freelancers/'+ctUnKey()+'/colabs/'+fid).remove(); toast('Contrato excluído');
+}
+function ctRender(){
+  if(!document.getElementById('ct-f-list')) return;
+  const fs = ctFuncVisiveis();
+  document.getElementById('ct-f-list').innerHTML = fs.length ? fs.map(function(f){
+    return '<div class="card" style="padding:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>'+relEsc(f.nome)+'</b><div style="font-size:12px;opacity:.7">'+relEsc(f.setor||'')+' · Turno: '+relEsc(f.turno||'')+'</div></div>'+
+      '<div style="display:flex;gap:6px"><button onclick="ctEditarF(\''+f.id+'\')" style="padding:6px 10px"><i class="ti ti-pencil"></i></button><button onclick="ctExcluirF(\''+f.id+'\')" style="padding:6px 10px"><i class="ti ti-trash"></i></button></div></div>'+
+      '<div style="font-size:13px;margin-top:8px;line-height:1.6">Dobras por semana: <b>'+(f.dobrasSemana||0)+'</b> × '+brl(f.valorDobra||0)+'<br>Salário fixo: <b>'+brl(f.salarioFixo||0)+'</b><br>Comissão: <b>'+brl(f.comissao||0)+'</b> · Prêmio: <b>'+brl(f.premio||0)+'</b></div></div>';
+  }).join('') : '<div class="empty"><i class="ti ti-briefcase"></i>Nenhuma função cadastrada</div>';
+  const sel = document.getElementById('ct-c-fl'), selF = document.getElementById('ct-c-func');
+  const atualFl = sel.value, atualFn = selF.value;
+  const frs = Object.entries(freelancersDaUnidade()).filter(function(p){ return p[1].ativo!==false; }).sort(function(a,b){ return (a[1].nome||'').localeCompare(b[1].nome||''); });
+  sel.innerHTML = '<option value="">— escolha —</option>' + frs.map(function(p){ return '<option value="'+p[0]+'">'+relEsc(p[1].nome||'')+(p[1].funcao?' · '+relEsc(p[1].funcao):'')+'</option>'; }).join('');
+  selF.innerHTML = '<option value="">— escolha —</option>' + fs.map(function(f){ return '<option value="'+f.id+'">'+relEsc(f.nome)+' ('+relEsc(f.turno||'')+')</option>'; }).join('');
+  if(atualFl) sel.value = atualFl;
+  if(atualFn) selF.value = atualFn;
+  const permitidos = freelancersDaUnidade();
+  const cs = Object.keys(ctColab).filter(function(k){ return permitidos[k]; }).map(function(k){ return Object.assign({fid:k}, ctColab[k]); }).sort(function(a,b){ return (a.nome||'').localeCompare(b.nome||''); });
+  document.getElementById('ct-c-list').innerHTML = cs.length ? cs.map(function(c){
+    const f = ctFunc[c.funcaoId]||{};
+    return '<div class="card" style="padding:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>'+relEsc((freelancersData[c.fid]||{}).nome||c.nome||'')+'</b><div style="font-size:12px;opacity:.7">'+relEsc(f.nome||c.funcaoNome||'—')+' · Turno: '+relEsc(c.turno||'')+'</div></div>'+
+      '<div style="display:flex;gap:6px"><button onclick="ctEditarC(\''+c.fid+'\')" style="padding:6px 10px"><i class="ti ti-pencil"></i></button><button onclick="ctExcluirC(\''+c.fid+'\')" style="padding:6px 10px"><i class="ti ti-trash"></i></button></div></div>'+
+      (f.nome?'<div style="font-size:12.5px;margin-top:8px;line-height:1.6">Dobras/sem: <b>'+(f.dobrasSemana||0)+'</b> × '+brl(f.valorDobra||0)+' · Fixo: <b>'+brl(f.salarioFixo||0)+'</b> · Comissão: <b>'+brl(f.comissao||0)+'</b> · Prêmio: <b>'+brl(f.premio||0)+'</b></div>':'')+'</div>';
+  }).join('') : '<div class="empty"><i class="ti ti-user-check"></i>Nenhum contrato de colaborador</div>';
+}
+
 function fmtPgTs(ts,iso){ return (iso && iso!==isoDate(new Date(ts))) ? isoParaBR(iso) : fmtDataHoraBR(ts); }
 function advTxt(t){
   return '⚠️ Adiantamento'+((t.origem==='plano'&&t.criadoEm)?((t.formaPgto==='dinheiro'?' · Dinheiro pago em ':' · Pix transferido em ')+fmtPgTs(t.criadoEm,t.pagoData)):(t.formaPgto==='dinheiro'?' · Dinheiro':(t.formaPgto==='pix'?' · Pix':'')));

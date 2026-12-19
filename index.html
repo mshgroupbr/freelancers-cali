@@ -3116,7 +3116,7 @@ function renderAcessos(){
     el.innerHTML = arr.map(function(e){
       const id=e[0], l=e[1];
       const ativo = l.ativo!==false;
-      return '<div class="ri"><div class="rico '+(ativo?'s':'i')+'"><i class="ti ti-user"></i></div><div class="rm"><div class="rt">'+l.email+'</div><div class="rs">'+l.setor+(ativo?'':' · inativo')+'</div></div><button type="button" style="background:none;border:none;color:#e24b4a;font-size:18px;cursor:pointer;padding:6px" onclick="removerLider(\''+id+'\')"><i class="ti ti-trash"></i></button></div>';
+      return '<div class="ri"><div class="rico '+(ativo?'s':'i')+'"><i class="ti ti-user"></i></div><div class="rm"><div class="rt">'+l.email+'</div><div class="rs">Setor: <select onchange="alterarSetorLider(\''+id+'\',this.value)" style="width:auto;display:inline-block;padding:2px 6px;margin:2px 0;font-size:13px">'+['Bar','Cozinha','Salão'].map(function(o){return '<option value="'+o+'"'+(o===l.setor?' selected':'')+'>'+o+'</option>';}).join('')+'</select>'+(ativo?'':' · inativo')+'</div></div><button type="button" style="background:none;border:none;color:#e24b4a;font-size:18px;cursor:pointer;padding:6px" onclick="removerLider(\''+id+'\')"><i class="ti ti-trash"></i></button></div>';
     }).join('');
   });
 }
@@ -3130,6 +3130,10 @@ function adicionarLider(){
   document.getElementById('acesso-setor').value='';
   toast('✅ Líder adicionado');
   renderAcessos();
+}
+function alterarSetorLider(id, setor){
+  if(!setor) return;
+  LIDERES_REF.child(id).update({setor:setor}).then(function(){ toast('✅ Setor do líder alterado para '+setor+' (vale no próximo login dele)'); renderAcessos(); });
 }
 function removerLider(id){
   if(!confirm('Remover acesso deste líder?')) return;

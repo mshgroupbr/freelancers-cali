@@ -599,6 +599,10 @@ if('serviceWorker' in navigator){
       </div>
       <label class="fl">Observação (opcional)</label>
       <textarea id="tn-obs" rows="2" placeholder="Alguma observação sobre o turno..."></textarea>
+      <div class="gerente-only" id="tn-oculto-box" style="margin-top:12px">
+        <label class="fl"><i class="ti ti-eye-off"></i> Ocultar deste(s) líder(es) (opcional)</label>
+        <div id="tn-oculto-list" style="font-size:13.5px"></div>
+      </div>
     </div>
     <button class="btn-or" onclick="salvarTurno()"><i class="ti ti-device-floppy"></i> Salvar lançamento</button>
     <button class="btn-danger" id="tn-del-btn" style="display:none" onclick="excluirTurno()"><i class="ti ti-trash"></i> Excluir turno</button>
@@ -1012,6 +1016,15 @@ function initData(){
   });
   TN_REF.on('value', snap=>{
     turnosData = snap.val()||{};
+    if(currentRole==='lider' && liderInfo && liderInfo.email){
+      const _em=liderInfo.email.toLowerCase(), _f={};
+      Object.keys(turnosData).forEach(function(k){
+        const o=turnosData[k]&&turnosData[k].ocultoPara;
+        const lst=Array.isArray(o)?o:(o?Object.values(o):[]);
+        if(lst.map(function(x){return (x||'').toLowerCase();}).indexOf(_em)<0) _f[k]=turnosData[k];
+      });
+      turnosData=_f;
+    }
     renderTurnosRecentes();
     renderFechamento();
     renderHistorico();
@@ -1227,6 +1240,7 @@ function abrirLancamento(){
   document.getElementById('tn-valor-adiant').value='';
   document.getElementById('tn-forma-adiant').value='pix';
   document.getElementById('tn-obs').value='';
+  renderOculto([]);
   document.getElementById('tn-tem-intervalo').checked=false;
   document.getElementById('tn-intervalo-inicio').value='';
   document.getElementById('tn-intervalo-fim').value='';
@@ -1275,6 +1289,24 @@ function abrirLancamentoSemana(){
   document.getElementById('tn-titulo').textContent = PERIODO_INFO.semana.titulo;
   setPeriodoFixo('semana');
   adicionarPeriodoFixo();
+}
+function renderOculto(sel){
+  const el=document.getElementById('tn-oculto-list'); if(!el) return;
+  el.innerHTML='<span style="color:#888">carregando…</span>';
+  const u=getUnidadeAtual();
+  LIDERES_REF.once('value').then(function(snap){
+    const d=snap.val()||{};
+    const arr=Object.values(d).filter(function(l){return l.unidade===u && l.ativo!==false && l.email;});
+    if(!arr.length){ el.innerHTML='<span style="color:#888">Nenhum líder cadastrado</span>'; return; }
+    const low=(sel||[]).map(function(x){return (x||'').toLowerCase();});
+    el.innerHTML=arr.map(function(l){
+      const em=l.email.toLowerCase();
+      return '<label style="display:flex;align-items:center;gap:8px;padding:5px 0"><input type="checkbox" class="tn-oculto-cb" value="'+em+'"'+(low.indexOf(em)>=0?' checked':'')+' style="width:auto;margin:0"> '+em+' <span style="color:#888">('+(l.setor||'')+')</span></label>';
+    }).join('');
+  });
+}
+function _ocultoSel(){
+  return Array.prototype.map.call(document.querySelectorAll('.tn-oculto-cb:checked'),function(c){return c.value;});
 }
 function abrirLancamentoAdiantamento(){
   abrirLancamento();
@@ -1345,14 +1377,14 @@ function salvarTurno(){
     if(usandoMultiData){
       if(!turnoDatasFixo.length){ toast('⚠️ Adicione ao menos uma data'); return; }
       turnoDatasFixo.forEach(d=>{
-        TN_REF.push({freelancerId, data:d, unidade, observacao, criadoEm:Date.now(), valorFixoDia:vf, entrada:null, saida:null, valorHora:null});
+        TN_REF.push({freelancerId, data:d, unidade, observacao, ocultoPara:_ocultoSel(), criadoEm:Date.now(), valorFixoDia:vf, entrada:null, saida:null, valorHora:null});
       });
       toast(`✅ ${turnoDatasFixo.length} turno(s) lançado(s)`);
       goTo(turnoBackTarget);
       return;
     }
 
-    const payload = {freelancerId, data, unidade, observacao, criadoEm: editingTurnoId ? (turnosData[editingTurnoId]?.criadoEm||Date.now()) : Date.now(), valorFixoDia: vf, entrada: null, saida: null, valorHora: null};
+    const payload = {freelancerId, data, unidade, observacao, ocultoPara:_ocultoSel(), criadoEm: editingTurnoId ? (turnosData[editingTurnoId]?.criadoEm||Date.now()) : Date.now(), valorFixoDia: vf, entrada: null, saida: null, valorHora: null};
     if(editingTurnoId){
       TN_REF.child(editingTurnoId).update(payload);
       toast('✅ Turno atualizado');
@@ -1373,7 +1405,7 @@ function salvarTurno(){
     if(!va || va<=0){ toast('⚠️ Informe o valor do adiantamento'); return; }
     const forma = document.getElementById('tn-forma-adiant').value;
     if(!forma){ toast('⚠️ Escolha a forma de pagamento: Pix ou Dinheiro'); return; }
-    const payload = {freelancerId, data, unidade, observacao, criadoEm: editingTurnoId ? (turnosData[editingTurnoId]?.criadoEm||Date.now()) : Date.now(), tipo:'adiantamento', formaPgto: forma, valorFixoDia: -va, entrada: null, saida: null, valorHora: null, intervaloInicio: null, intervaloFim: null, intervaloDesconta: null};
+    const payload = {freelancerId, data, unidade, observacao, ocultoPara:_ocultoSel(), criadoEm: editingTurnoId ? (turnosData[editingTurnoId]?.criadoEm||Date.now()) : Date.now(), tipo:'adiantamento', formaPgto: forma, valorFixoDia: -va, entrada: null, saida: null, valorHora: null, intervaloInicio: null, intervaloFim: null, intervaloDesconta: null};
     if(editingTurnoId){
       TN_REF.child(editingTurnoId).update(payload);
       toast('✅ Adiantamento atualizado');
@@ -1394,7 +1426,7 @@ function salvarTurno(){
   const intervaloFim = temIntervalo ? document.getElementById('tn-intervalo-fim').value : '';
   if(temIntervalo && (!intervaloInicio || !intervaloFim)){ toast('⚠️ Informe início e fim do intervalo'); return; }
   const intervaloDesconta = temIntervalo ? document.getElementById('tn-intervalo-desconta').checked : false;
-  const payload = {freelancerId, data, unidade, observacao, criadoEm: editingTurnoId ? (turnosData[editingTurnoId]?.criadoEm||Date.now()) : Date.now(), entrada, saida, valorHora, valorFixoDia: null, intervaloInicio: temIntervalo ? intervaloInicio : null, intervaloFim: temIntervalo ? intervaloFim : null, intervaloDesconta: temIntervalo ? intervaloDesconta : null};
+  const payload = {freelancerId, data, unidade, observacao, ocultoPara:_ocultoSel(), criadoEm: editingTurnoId ? (turnosData[editingTurnoId]?.criadoEm||Date.now()) : Date.now(), entrada, saida, valorHora, valorFixoDia: null, intervaloInicio: temIntervalo ? intervaloInicio : null, intervaloFim: temIntervalo ? intervaloFim : null, intervaloDesconta: temIntervalo ? intervaloDesconta : null};
   if(editingTurnoId){
     TN_REF.child(editingTurnoId).update(payload);
     toast('✅ Turno atualizado');
@@ -1493,6 +1525,7 @@ function abrirEdicaoRapida(id, origem){
     toggleIntervaloTurno();
   }
   document.getElementById('tn-obs').value = t.observacao||'';
+  renderOculto(t.ocultoPara||[]);
   document.getElementById('tn-del-btn').style.display='block';
   goTo('s-turno');
 }

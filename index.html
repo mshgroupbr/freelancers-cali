@@ -978,6 +978,7 @@ function tentarLogin(){
   const s = (document.getElementById('login-senha').value||'').trim();
   if(SENHAS.includes(s)){
     sessionStorage.setItem('ff_logged','1');
+    if(s==='000813') sessionStorage.setItem('ff_master','1'); else sessionStorage.removeItem('ff_master');
     showApp();
   } else {
     toast('Senha incorreta ❌');
@@ -1290,8 +1291,11 @@ function abrirLancamentoSemana(){
   setPeriodoFixo('semana');
   adicionarPeriodoFixo();
 }
+function _isMaster(){ return currentRole!=='lider' && sessionStorage.getItem('ff_master')==='1'; }
 function renderOculto(sel){
   const el=document.getElementById('tn-oculto-list'); if(!el) return;
+  const bx=document.getElementById('tn-oculto-box'); if(bx) bx.style.display=_isMaster()?'':'none';
+  if(!_isMaster()) return;
   el.innerHTML='<span style="color:#888">carregando…</span>';
   const u=getUnidadeAtual();
   LIDERES_REF.once('value').then(function(snap){
@@ -1306,7 +1310,10 @@ function renderOculto(sel){
   });
 }
 function _ocultoSel(){
-  return Array.prototype.map.call(document.querySelectorAll('.tn-oculto-cb:checked'),function(c){return c.value;});
+  let r;
+  if(!_isMaster()){ r=(editingTurnoId&&turnosData[editingTurnoId]&&turnosData[editingTurnoId].ocultoPara)||[]; r=Array.isArray(r)?r:Object.values(r); }
+  else r=Array.prototype.map.call(document.querySelectorAll('.tn-oculto-cb:checked'),function(c){return c.value;});
+  return r.length?r:null;
 }
 function abrirLancamentoAdiantamento(){
   abrirLancamento();
@@ -3125,7 +3132,7 @@ function entrarComoLider(){
   });
 }
 function sair(){
-  sessionStorage.removeItem('ff_logged');
+  sessionStorage.removeItem('ff_logged'); sessionStorage.removeItem('ff_master');
   currentRole = null; liderInfo = null;
   if(firebase.auth().currentUser){ firebase.auth().signOut(); }
   goTo('s-login');
